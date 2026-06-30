@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Passing down a callback to build a timeline.</title>
+    <link rel='stylesheet' href='https://codepen.io/GreenSock/pen/xxmzBrw.css'>
+    <style>
+        .app {
+            padding: 10px;
+        }
+
+        .box,
+        .circle {
+            margin: 10px auto;
+        }
+    </style>
+
+</head>
+
+<body>
+    <div id="root" class="panel center"></div>
+    <script src='https://codepen.io/GreenSock/pen/NWoLXRG.js'></script>
+    <script>
+        import React, {
+            useCallback,
+            useEffect,
+            useLayoutEffect,
+            useRef,
+            useState
+        } from
+            "https://esm.sh/react@19.1.0";
+        import ReactDOM from "https://esm.sh/react-dom@19.1.0/client";
+
+        import gsap from "https://esm.sh/gsap";
+        import { useGSAP } from "https://esm.sh/@gsap/react?deps=react@19.1.0";
+
+        gsap.registerPlugin(useGSAP);
+
+        console.clear();
+
+        function Box({ children, addAnimation, index }) {
+            const el = useRef();
+
+            useGSAP(() => {
+                console.log("Box effect");
+                const animation = gsap.to(el.current, { x: -200 });
+                addAnimation(animation, index);
+            }, [addAnimation, index]);
+
+            return /*#__PURE__*/(
+                React.createElement("div", { className: "box gradient-green", ref: el },
+                    children));
+
+
+        }
+
+        function Circle({ children, addAnimation, index, rotation }) {
+            const el = useRef();
+
+            useGSAP(() => {
+                console.log("Circle effect");
+                const animation = gsap.to(el.current, { rotate: rotation, x: 200 });
+                addAnimation(animation, index);
+            }, [addAnimation, index]);
+
+            return /*#__PURE__*/React.createElement("div", { className: "circle gradient-blue", ref: el }, children);
+        }
+
+        function App() {
+            const [tl, setTl] = useState();
+
+            const { contextSafe } = useGSAP(() => {
+                console.log("App effect (create timeline)");
+                const tl = gsap.timeline();
+                setTl(tl);
+            });
+
+            const addAnimation = useCallback((animation, index) => {
+                tl && tl.add(animation, index * 0.1);
+            }, [tl]);
+
+            const toggleTimeline = contextSafe(() => {
+                console.log("toggle");
+                tl && tl.reversed(!tl.reversed());
+            });
+
+            return /*#__PURE__*/(
+                React.createElement("div", { className: "app" }, /*#__PURE__*/
+                    React.createElement("button", { onClick: toggleTimeline }, "Toggle"), /*#__PURE__*/
+                    React.createElement(Box, { addAnimation: addAnimation, index: 0 }, "Box"), /*#__PURE__*/
+                    React.createElement(Circle, { addAnimation: addAnimation, index: 1, rotation: "360" }, "Circle")));
+
+
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById("root"));
+        root.render( /*#__PURE__*/React.createElement(App, null));
+    </script>
+
+</body>
+
+</html>
